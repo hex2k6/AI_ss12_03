@@ -1,0 +1,65 @@
+Dưới đây là prompt mẫu bằng tiếng Việt được sử dụng để sinh ra toàn bộ mã nguồn hệ thống đăng ký mở tài khoản ngân hàng trực tuyến (eKYC) trong dự án này:
+
+================================================================================
+PROMPT SINH MÃ NGUỒN eKYC (ONLINE BANK ACCOUNT REGISTRATION)
+================================================================================
+
+Hãy đóng vai trò là một Senior Backend Developer. Thiết kế và viết mã nguồn cho một module backend hoàn chỉnh xử lý quy trình đăng ký mở tài khoản ngân hàng trực tuyến (eKYC) sử dụng Java 17/21 và Spring Boot 3.
+
+### Yêu cầu Kiến trúc & Thiết kế
+1. Áp dụng kiến trúc phân tầng chuẩn (Controller - Service - Repository - Entity - DTO).
+2. Viết mã nguồn mô tả chi tiết bằng các comment tiếng Việt rõ ràng, chuyên nghiệp.
+3. Sử dụng Lombok để tự động sinh Getter, Setter, Constructors và Builder.
+4. Sử dụng Jakarta Validation để kiểm tra tính hợp lệ của dữ liệu đầu vào.
+5. Sử dụng JPA/Hibernate làm giải pháp ORM kết nối cơ sở dữ liệu.
+
+### Chi tiết các tầng cần sinh mã nguồn:
+
+#### 1. Lớp thực thể (Entity) - `Account`
+- Các trường thông tin:
+  - `accountId` (String, uuid, khóa chính, độ dài 36)
+  - `fullName` (String, Họ và tên khách hàng)
+  - `phone` (String, Số điện thoại liên kết, duy nhất)
+  - `email` (String, Email liên hệ, duy nhất)
+  - `citizenId` (String, Số căn cước công dân 12 chữ số, duy nhất)
+  - `accountNumber` (String, Số tài khoản ngân hàng ngẫu nhiên gồm 10 chữ số, duy nhất)
+  - `status` (String, trạng thái phê duyệt mặc định: "PENDING")
+
+#### 2. Đối tượng truyền nhận dữ liệu (DTO)
+- `RegisterRequest`: Nhận thông tin đăng ký chứa:
+  - `fullName` (không để trống)
+  - `phone` (không để trống)
+  - `email` (không để trống, phải đúng định dạng email tiêu chuẩn)
+  - `citizenId` (không để trống, bắt buộc phải đúng 12 chữ số định dạng regex `\d{12}`)
+- `RegisterResponse`: Trả về kết quả sau khi đăng ký thành công bao gồm:
+  - `accountId` (ID vừa sinh)
+  - `accountNumber` (Số tài khoản ngân hàng sinh ngẫu nhiên)
+  - `status` (Trạng thái - "PENDING")
+
+#### 3. Lớp Repository - `AccountRepository`
+- Kế thừa `JpaRepository<Account, String>`.
+- Khai báo các phương thức kiểm tra tồn tại (exists):
+  - `existsByPhone(String phone)`
+  - `existsByEmail(String email)`
+  - `existsByCitizenId(String citizenId)`
+  - `existsByAccountNumber(String accountNumber)`
+
+#### 4. Lớp Dịch vụ (Service) - `AccountService` & `AccountServiceImpl`
+- Xây dựng phương thức `@Transactional RegisterResponse registerAccount(RegisterRequest request)`.
+- Các bước logic cần thực hiện:
+  - Bước 1: Kiểm tra xem `phone`, `email`, và `citizenId` đã tồn tại trong CSDL chưa. Nếu bị trùng lặp dữ liệu duy nhất, ném về `IllegalArgumentException` kèm thông báo lỗi tiếng Việt thích hợp.
+  - Bước 2: Sinh số tài khoản ngẫu nhiên gồm 10 chữ số. Đảm bảo số này không bị trùng trong cơ sở dữ liệu (sử dụng vòng lặp kiểm tra `existsByAccountNumber`). Khoảng giá trị từ 1,000,000,000 đến 9,999,999,999.
+  - Bước 3: Phát sinh mã UUID làm `accountId`. Đặt mặc định trường `status` là "PENDING" đại diện cho quy trình eKYC chờ ngân hàng phê duyệt.
+  - Bước 4: Lưu thực thể xuống Database qua repository.
+  - Bước 5: Trả về đối tượng `RegisterResponse`.
+
+#### 5. Lớp Controller - `AccountController`
+- Định nghĩa REST API Endpoint: `@PostMapping("/register")` tại đường dẫn `/api/accounts`.
+- Thực hiện bắt lỗi ngoại lệ `IllegalArgumentException` để trả về status code `400 Bad Request` kèm thông báo chi tiết nếu nghiệp vụ bị vi phạm.
+- Trả về status code `201 Created` kèm theo dữ liệu `RegisterResponse` nếu đăng ký thành công.
+- Bắt tất cả các lỗi hệ thống không mong muốn khác và trả về `500 Internal Server Error` với thông báo thân thiện.
+
+#### 6. Lớp khởi chạy (Main Application) - `Application`
+- Chứa chú thích `@SpringBootApplication` và hàm `main` khởi chạy ứng dụng Spring Boot.
+
+================================================================================
